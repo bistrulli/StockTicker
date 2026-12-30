@@ -21,6 +21,7 @@ import com.github.premnirmal.ticker.ui.AppMessaging
 import com.github.premnirmal.ticker.widget.IWidgetData.LayoutType
 import com.github.premnirmal.tickerwidget.R
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,6 +41,7 @@ class WidgetData : IWidgetData, KoinComponent {
         private const val WIDGET_NAME = "WIDGET_NAME"
         private const val LAYOUT_TYPE = AppPreferences.LAYOUT_TYPE
         private const val WIDGET_SIZE = AppPreferences.WIDGET_SIZE
+        private const val CHART_RANGE = "CHART_RANGE"
 
         @Deprecated("will be removed in future version")
         private const val FONT_SIZE = AppPreferences.FONT_SIZE
@@ -72,6 +74,8 @@ class WidgetData : IWidgetData, KoinComponent {
 
     private val alarmScheduler: AlarmScheduler by inject()
 
+    private val chartProvider: WidgetChartProvider by inject()
+
     private val position: Int
     override val widgetId: Int
     private val tickerList: MutableList<String>
@@ -89,6 +93,12 @@ class WidgetData : IWidgetData, KoinComponent {
     override val data: StateFlow<Data>
         get() = _data
     private val _data by lazy { MutableStateFlow(toState()) }
+
+    /** The curves of the [LayoutType.Chart] layout, or null until they are first loaded. */
+    val chart: StateFlow<WidgetChart?>
+        get() = _chart
+    private val _chart = MutableStateFlow<WidgetChart?>(null)
+    private var chartJob: Job? = null
 
     constructor(
         position: Int,
@@ -251,6 +261,36 @@ class WidgetData : IWidgetData, KoinComponent {
         _prefsFlow.value = toPrefs()
         _data.value = toState()
         emitWidgetChanges()
+        if (layoutType == LayoutType.Chart) {
+            reloadChart()
+            // Charts refresh more often, so do not wait for the update that is already scheduled.
+            coroutineScope.launch { stocksProvider.scheduleUpdate(reason = "chart_layout") }
+        }
+    }
+
+    fun chartRange(): WidgetChartRange = WidgetChartRange.fromName(preferences.getString(CHART_RANGE, null))
+
+    /** Shows another period, returning the job that loads its curves. */
+    fun setChartRange(range: WidgetChartRange): Job? {
+        preferences.edit {
+            putString(CHART_RANGE, range.name)
+        }
+        _data.value = toState()
+        emitWidgetChanges()
+        return reloadChart()
+    }
+
+    /**
+     * Loads the curves and redraws the widget, if it shows any. This runs in the application scope
+     * because refreshing reschedules, and thereby cancels, the worker that may have asked for it.
+     */
+    fun reloadChart(): Job? {
+        chartJob?.cancel()
+        if (layoutType != LayoutType.Chart) return null
+        return coroutineScope.launch {
+            _chart.value = chartProvider.load(tickerList.toList(), chartRange()).orLast(_chart.value)
+            pushWidgetState()
+        }.also { chartJob = it }
     }
 
     @ColorRes fun textColorRes(): Int {
@@ -502,6 +542,7 @@ class WidgetData : IWidgetData, KoinComponent {
             negativeTextColor = negativeTextColor,
             textColor = textColorRes(),
             showRefreshButton = showRefreshButton(),
+            chartRange = chartRange(),
         )
     }
 
@@ -522,34 +563,38 @@ class WidgetData : IWidgetData, KoinComponent {
             }
         }
         emitWidgetChanges()
+        reloadChart()
     }
 
     fun emitWidgetChanges() {
         if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-            coroutineScope.launch {
-                val glanceId = GlanceAppWidgetManager(context).getGlanceIdIfPresent(widgetId)
-                    ?: return@launch
-                updateAppWidgetState(
-                    context = context,
-                    definition = WidgetGlanceStateDefinition,
-                    glanceId = glanceId,
-                ) { state ->
-                    val currentQuotes = stocks.value
-                    val currentState = data.value
-                    val currentFetchState = stocksProvider.fetchState.value
-                    val currentIsRefreshing = appPreferences.isRefreshing.value
-                    state.copy(
-                        widgetState = SerializableWidgetState.from(
-                            state = currentState,
-                            fetchState = currentFetchState,
-                            isRefreshing = currentIsRefreshing
-                        ),
-                        quotes = currentQuotes
-                    )
-                }
-                GlanceStocksWidget().update(context, glanceId)
-            }
+            coroutineScope.launch { pushWidgetState() }
         }
+    }
+
+    private suspend fun pushWidgetState() {
+        if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return
+        val glanceId = GlanceAppWidgetManager(context).getGlanceIdIfPresent(widgetId) ?: return
+        updateAppWidgetState(
+            context = context,
+            definition = WidgetGlanceStateDefinition,
+            glanceId = glanceId,
+        ) { state ->
+            val currentQuotes = stocks.value
+            val currentState = data.value
+            val currentFetchState = stocksProvider.fetchState.value
+            val currentIsRefreshing = appPreferences.isRefreshing.value
+            state.copy(
+                widgetState = SerializableWidgetState.from(
+                    state = currentState,
+                    fetchState = currentFetchState,
+                    isRefreshing = currentIsRefreshing
+                ),
+                quotes = currentQuotes,
+                chart = chart.value.orLast(state.chart)
+            )
+        }
+        GlanceStocksWidget().update(context, glanceId)
     }
 
     fun refreshStocksList() {
@@ -615,6 +660,7 @@ class WidgetData : IWidgetData, KoinComponent {
         @get:ColorRes
         val textColor: Int,
         val showRefreshButton: Boolean,
+        val chartRange: WidgetChartRange,
     ) : Parcelable
 
     @Parcelize

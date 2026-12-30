@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
 import timber.log.Timber
 
@@ -95,10 +96,15 @@ class WidgetDataProvider constructor(
         _widgetData.value.forEach {
             it.emitWidgetChanges()
         }
+        val chartJobs = _widgetData.value.mapNotNull { it.reloadChart() }
         GlanceStocksWidget().updateAll(context)
+        chartJobs.joinAll()
     }
 
     fun hasWidget(): Boolean = getAppWidgetIds().isNotEmpty()
+
+    fun hasChartWidget(): Boolean =
+        getAppWidgetIds().any { dataForWidgetId(it).layoutType == IWidgetData.LayoutType.Chart }
 
     val hasWidget: Flow<Boolean> by lazy {
         widgetData.map {

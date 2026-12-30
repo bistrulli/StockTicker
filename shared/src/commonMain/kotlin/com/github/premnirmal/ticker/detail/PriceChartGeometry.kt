@@ -136,7 +136,7 @@ internal class ChartXScale(
  * Fits the price axis to the visible prices with a little padding, rather than starting it at zero,
  * which would flatten the movement into a thin band at the top.
  */
-internal fun paddedPriceRange(min: Double, max: Double): ClosedFloatingPointRange<Double> {
+fun paddedPriceRange(min: Double, max: Double): ClosedFloatingPointRange<Double> {
     val span = max - min
     val padding = when {
         span > 0.0 -> span * Y_RANGE_PADDING_FRACTION
@@ -148,7 +148,7 @@ internal fun paddedPriceRange(min: Double, max: Double): ClosedFloatingPointRang
 
 /** Round prices (multiples of 1, 2 or 5 times a power of ten) that fall inside [range]. */
 @Suppress("MagicNumber")
-internal fun priceTicks(range: ClosedFloatingPointRange<Double>): List<Double> {
+fun priceTicks(range: ClosedFloatingPointRange<Double>): List<Double> {
     val rawStep = (range.endInclusive - range.start) / Y_AXIS_LABEL_COUNT
     if (rawStep <= 0.0) return emptyList()
     val magnitude = 10.0.pow(floor(log10(rawStep)))

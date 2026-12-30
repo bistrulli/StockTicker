@@ -29,6 +29,7 @@ import java.time.ZonedDateTime
 data class WidgetGlanceState(
     val widgetState: SerializableWidgetState,
     val quotes: List<Quote> = emptyList(),
+    val chart: WidgetChart? = null,
 ) {
     companion object {
         val Default = WidgetGlanceState(
@@ -67,6 +68,7 @@ data class SerializableWidgetState(
     val isRefreshing: Boolean = false,
     val showRefreshButton: Boolean = false,
     val fetchState: SerializableFetchState = SerializableFetchState.NotFetched,
+    val chartRange: WidgetChartRange = WidgetChartRange.ONE_DAY,
 ) {
     fun getChangeColor(change: Float, changeInPercent: Float): Int {
         return if (change < 0f || changeInPercent < 0f) {
@@ -101,6 +103,7 @@ data class SerializableWidgetState(
                 showRefreshButton = state.showRefreshButton,
                 isRefreshing = isRefreshing,
                 fetchState = SerializableFetchState.from(fetchState),
+                chartRange = state.chartRange,
             )
         }
     }
@@ -126,7 +129,8 @@ enum class SerializableLayoutType {
     Animated,
     Tabs,
     Fixed,
-    MyPortfolio;
+    MyPortfolio,
+    Chart;
 
     companion object {
         fun from(layoutType: IWidgetData.LayoutType): SerializableLayoutType {
@@ -135,6 +139,7 @@ enum class SerializableLayoutType {
                 IWidgetData.LayoutType.Tabs -> Tabs
                 IWidgetData.LayoutType.Fixed -> Fixed
                 IWidgetData.LayoutType.MyPortfolio -> MyPortfolio
+                IWidgetData.LayoutType.Chart -> Chart
             }
         }
     }

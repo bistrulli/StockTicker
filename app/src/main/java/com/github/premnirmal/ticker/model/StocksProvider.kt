@@ -43,6 +43,9 @@ class StocksProvider constructor(
         private const val NEXT_FETCH = "NEXT_FETCH"
         private const val CONSECUTIVE_FETCH_FAILURES = "CONSECUTIVE_FETCH_FAILURES"
         private const val MIN_SCHEDULE_MS = 15_000L
+
+        /** Refresh interval while a chart widget is on the home screen, whatever the user's setting. */
+        private const val CHART_INTERVAL_MS = 60_000L
         private const val MAX_FAILURE_BACKOFF_MS = 30 * 60 * 1000L
         private val DEFAULT_STOCKS = arrayOf("^GSPC", "^DJI", "GOOG", "AAPL", "MSFT")
         const val DEFAULT_INTERVAL_MS: Long = 15_000L
@@ -113,7 +116,9 @@ class StocksProvider constructor(
 
     override fun scheduleUpdate(reason: String) {
         val msToNextAlarm = alarmScheduler.msToNextAlarm(lastFetched)
-        scheduleUpdateWithMs(msToNextAlarm, reason)
+        // Failed fetches do not pass through here, so they still back off instead of retrying every minute.
+        val chartVisible = alarmScheduler.isCurrentTimeWithinScheduledUpdateTime() && widgetDataProvider.hasChartWidget()
+        scheduleUpdateWithMs(if (chartVisible) minOf(msToNextAlarm, CHART_INTERVAL_MS) else msToNextAlarm, reason)
     }
 
     private fun scheduleUpdateWithMs(

@@ -12,6 +12,7 @@ import com.github.premnirmal.ticker.network.data.Quote
 import com.github.premnirmal.ticker.repo.StocksStorage
 import com.github.premnirmal.ticker.widget.WidgetDataProvider
 import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.times
@@ -214,6 +215,48 @@ class StocksProviderTest : BaseUnitTest() {
             verify(storage).saveQuotes(quotes)
             verify(widgetDataProvider).broadcastUpdateAllWidgets()
         }
+    }
+
+    private fun scheduledDelay(provider: StocksProvider): Long {
+        provider.scheduleUpdate()
+        val delay = argumentCaptor<Long>()
+        verify(alarmScheduler).scheduleUpdate(delay.capture(), any())
+        return delay.lastValue
+    }
+
+    private fun givenSchedule(withinUpdateTime: Boolean, chartWidget: Boolean, msToNextAlarm: Long) {
+        whenever(alarmScheduler.isCurrentTimeWithinScheduledUpdateTime()).thenReturn(withinUpdateTime)
+        whenever(widgetDataProvider.hasChartWidget()).thenReturn(chartWidget)
+        whenever(alarmScheduler.msToNextAlarm(any())).thenReturn(msToNextAlarm)
+    }
+
+    @Test fun testChartWidgetRefreshesEveryMinute() {
+        givenSchedule(withinUpdateTime = true, chartWidget = true, msToNextAlarm = 15 * MINUTE_MS)
+        assertEquals(MINUTE_MS, scheduledDelay(createProvider()))
+    }
+
+    @Test fun testOtherWidgetsKeepTheUsersInterval() {
+        givenSchedule(withinUpdateTime = true, chartWidget = false, msToNextAlarm = 15 * MINUTE_MS)
+        assertEquals(15 * MINUTE_MS, scheduledDelay(createProvider()))
+    }
+
+    @Test fun testChartWidgetDoesNotRefreshOutsideTheUpdateTime() {
+        givenSchedule(withinUpdateTime = false, chartWidget = true, msToNextAlarm = 600 * MINUTE_MS)
+        assertEquals(600 * MINUTE_MS, scheduledDelay(createProvider()))
+    }
+
+    @Test fun testFailedFetchesBackOffEvenWithAChartWidget() {
+        givenSchedule(withinUpdateTime = true, chartWidget = true, msToNextAlarm = 15 * MINUTE_MS)
+        runBlocking {
+            whenever(api.getStocks(any())).thenReturn(FetchResult.failure(FetchException("HTTP 429")))
+            val provider = createProvider()
+
+            repeat(3) { provider.fetch() }
+        }
+
+        val delay = argumentCaptor<Long>()
+        verify(alarmScheduler, times(3)).scheduleUpdate(delay.capture(), any())
+        assertEquals(listOf(MINUTE_MS, 2 * MINUTE_MS, 4 * MINUTE_MS), delay.allValues)
     }
 
     @Test fun testFetchReturnsFailureWhenApiErrors() {

@@ -75,6 +75,22 @@ class HistoryProviderTest {
     }
 
     @Test
+    fun fetchDataByRange_usesRequestedIntervalOrTheRangesOwn() = runTest {
+        val intervals = mutableListOf<String?>()
+        val provider = historyProvider(
+            MockEngine { request ->
+                intervals += request.url.parameters["interval"]
+                respond(chartJson(), HttpStatusCode.OK, jsonHeaders)
+            }
+        )
+
+        provider.fetchDataByRange("AAPL", Range.ONE_DAY)
+        provider.fetchDataByRange("AAPL", Range.ONE_DAY, "5m")
+
+        assertEquals(listOf<String?>("1h", "5m"), intervals)
+    }
+
+    @Test
     fun fetchDataByRange_dropsPointsWithMissingValues() = runTest {
         val provider = historyProvider(MockEngine { respond(chartJsonWithGap(), HttpStatusCode.OK, jsonHeaders) })
 

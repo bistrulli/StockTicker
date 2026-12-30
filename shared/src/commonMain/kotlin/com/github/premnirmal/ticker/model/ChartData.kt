@@ -16,6 +16,9 @@ data class ChartData(
     val regularMarketPrice: Float,
     val dataPoints: List<DataPoint>,
     val firstTradeDate: Long? = null,
+    /** Start of the current regular trading session, in seconds since the epoch. */
+    val sessionStart: Long? = null,
+    val sessionEnd: Long? = null,
 ) {
     val change: Float
         get() = regularMarketPrice - chartPreviousClose

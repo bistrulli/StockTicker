@@ -23,7 +23,8 @@ interface IWidgetData {
         Animated,
         Tabs,
         Fixed,
-        MyPortfolio;
+        MyPortfolio,
+        Chart;
 
         companion object {
             fun fromInt(value: Int): LayoutType {
@@ -32,6 +33,7 @@ interface IWidgetData {
                     1 -> Tabs
                     2 -> Fixed
                     3 -> MyPortfolio
+                    4 -> Chart
                     else -> Animated
                 }
             }

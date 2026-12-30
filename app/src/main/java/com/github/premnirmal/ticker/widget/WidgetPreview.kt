@@ -50,7 +50,9 @@ fun GlanceWidgetPreview(
     modifier: Modifier,
     widgetData: SerializableWidgetState,
     quotes: List<Quote>,
+    chart: WidgetChart? = null,
     onRefreshClick: () -> Unit = {},
+    onChartRangeClick: (WidgetChartRange) -> Unit = {},
 ) {
     val columns = when {
         widgetData.sizePref > 0 -> widgetData.sizePref
@@ -82,6 +84,8 @@ fun GlanceWidgetPreview(
                         ),
                     )
                 }
+            } else if (widgetData.layoutType == SerializableLayoutType.Chart) {
+                ChartPreview(widgetData, quotes, chart, onChartRangeClick) { Header(widgetData, onRefreshClick) }
             } else {
                 if (!widgetData.hideWidgetHeader) {
                     Header(widgetData, onRefreshClick)

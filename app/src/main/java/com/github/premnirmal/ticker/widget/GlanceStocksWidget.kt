@@ -118,6 +118,7 @@ class GlanceStocksWidget : GlanceAppWidget(), KoinComponent {
             GlanceWidget(
                 widgetData = glanceState.widgetState,
                 quotes = glanceState.quotes,
+                chart = glanceState.chart,
             )
         }
     }
@@ -127,6 +128,7 @@ class GlanceStocksWidget : GlanceAppWidget(), KoinComponent {
 fun GlanceWidget(
     widgetData: SerializableWidgetState,
     quotes: List<Quote>,
+    chart: WidgetChart? = null,
 ) {
     val context = LocalContext.current
     val size = LocalSize.current
@@ -163,6 +165,8 @@ fun GlanceWidget(
                         ),
                     )
                 }
+            } else if (widgetData.layoutType == SerializableLayoutType.Chart) {
+                ChartContent(widgetData, quotes, chart) { Header(widgetData) }
             } else {
                 if (!widgetData.hideWidgetHeader) {
                     Header(widgetData)

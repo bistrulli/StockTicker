@@ -22,6 +22,7 @@
     <item>タブ</item>
     <item>固定</item>
     <item>マイポートフォリオ</item>
+    <item>チャート</item>
   </string-array>
 
   <string-array name="widget_width_types">

@@ -21,13 +21,14 @@ class HistoryProvider(
 
     suspend fun fetchDataByRange(
         symbol: String,
-        range: Range
+        range: Range,
+        interval: String = range.intervalParam()
     ): FetchResult<ChartData> = withContext(ioDispatcher) {
         val chartData = try {
             val historicalData =
                 chartApi.fetchChartData(
                     symbol = symbol,
-                    interval = range.intervalParam(),
+                    interval = interval,
                     range = range.rangeParam()
                 )
             with(historicalData.chart.result.first()) {
@@ -58,7 +59,9 @@ class HistoryProvider(
                     chartPreviousClose = chartPreviousClose,
                     regularMarketPrice = regularMarketPrice,
                     dataPoints = dataPoints,
-                    firstTradeDate = meta.firstTradeDate
+                    firstTradeDate = meta.firstTradeDate,
+                    sessionStart = meta.currentTradingPeriod?.regular?.start,
+                    sessionEnd = meta.currentTradingPeriod?.regular?.end
                 )
             }
         } catch (ex: Exception) {

@@ -176,12 +176,18 @@ private fun WidgetPreview(
             .padding(24.dp),
     ) {
         val quotes by widgetData.stocks.collectAsState()
-        val data = remember(state) { SerializableWidgetState.from(state, fetchState, false) }
+        val chart by widgetData.chart.collectAsState()
+        val chartRange = widgetData.data.collectAsState().value.chartRange
+        val data = remember(state, chartRange) {
+            SerializableWidgetState.from(state, fetchState, false).copy(chartRange = chartRange)
+        }
         GlanceWidgetPreview(
             modifier = Modifier.fillMaxWidth().height(220.dp),
             widgetData = data,
             quotes = quotes,
+            chart = chart,
             onRefreshClick = onRefreshClick,
+            onChartRangeClick = { widgetData.setChartRange(it) },
         )
     }
 }
