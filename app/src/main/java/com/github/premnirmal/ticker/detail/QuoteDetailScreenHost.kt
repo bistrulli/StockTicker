@@ -102,8 +102,8 @@ fun QuoteDetailScreen(
 
     // Per-section editable state, updated by the activity-result launchers below.
     var holdings by remember(currentQuote.position) { mutableStateOf(currentQuote.position) }
-    var alertAbove by remember(currentQuote.properties) { mutableFloatStateOf(currentQuote.getAlertAbove()) }
-    var alertBelow by remember(currentQuote.properties) { mutableFloatStateOf(currentQuote.getAlertBelow()) }
+    var alertAbove by remember(currentQuote.properties) { mutableFloatStateOf(currentQuote.getAlertAbovePercent()) }
+    var alertBelow by remember(currentQuote.properties) { mutableFloatStateOf(currentQuote.getAlertBelowPercent()) }
     var notes by remember(currentQuote.properties) { mutableStateOf(currentQuote.properties?.notes ?: "") }
     var displayname by remember(currentQuote.properties) {
         mutableStateOf(currentQuote.properties?.displayname ?: "")
@@ -164,8 +164,8 @@ fun QuoteDetailScreen(
         averagePrice = stringResource(R.string.average_price),
         gainLoss = stringResource(R.string.gain_loss),
         dayChangeAmount = stringResource(R.string.day_change_amount),
-        alertAbove = stringResource(R.string.alert_above),
-        alertBelow = stringResource(R.string.alert_below),
+        alertAbove = stringResource(R.string.alert_above_percent),
+        alertBelow = stringResource(R.string.alert_below_percent),
     )
 
     LaunchedEffect(viewModel) {

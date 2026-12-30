@@ -196,6 +196,10 @@
   <string name="alerts">Alerts</string>
   <string name="alert_above">Alert Above</string>
   <string name="alert_below">Alert Below</string>
+  <string name="alert_above_percent" formatted="false">Alert if up by (%)</string>
+  <string name="alert_below_percent" formatted="false">Alert if down by (%)</string>
+  <string name="alert_below_percent_error" formatted="false">A price cannot fall by more than 100%</string>
+  <string name="alert_percent_notification">%1$s: %2$s from the previous close (alert at %3$s)</string>
   <string name="alert_above_error">Alert Below must be less than Alert Above</string>
   <string name="alert_below_error">Alert Above must be more than Alert Below</string>
   <string name="alert_above_notification_title">%1$s &gt; %2$s at %3$s</string>

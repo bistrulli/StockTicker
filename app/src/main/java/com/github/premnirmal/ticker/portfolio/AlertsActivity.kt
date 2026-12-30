@@ -38,11 +38,11 @@ class AlertsActivity : BaseActivity() {
         val quote = viewModel.quote
         AlertsScreen(
             ticker = ticker,
-            alertAbove = quote?.getAlertAbove() ?: 0f,
-            alertBelow = quote?.getAlertBelow() ?: 0f,
+            alertAbove = quote?.getAlertAbovePercent() ?: 0f,
+            alertBelow = quote?.getAlertBelowPercent() ?: 0f,
             title = stringResource(R.string.alerts),
-            alertAboveLabel = stringResource(R.string.alert_above),
-            alertBelowLabel = stringResource(R.string.alert_below),
+            alertAboveLabel = stringResource(R.string.alert_above_percent),
+            alertBelowLabel = stringResource(R.string.alert_below_percent),
             saveLabel = stringResource(R.string.save),
             backIcon = painterResource(R.drawable.ic_arrow_back),
             snackbarHostState = LocalAppMessaging.current.snackbarHostState,
@@ -79,12 +79,12 @@ class AlertsActivity : BaseActivity() {
             0f
         }
         if (!isErrorAlertAbove && !isErrorAlertBelow) {
-            if (alertAbove > 0 && alertBelow > alertAbove) {
-                isErrorAlertAbove = true
+            // A price cannot fall by more than 100%, so such an alert would never fire.
+            if (alertBelow > MAX_FALL_PERCENT) {
                 isErrorAlertBelow = true
-                appMessaging.sendSnackbar(R.string.alert_below_error)
+                appMessaging.sendSnackbar(R.string.alert_below_percent_error)
             } else {
-                viewModel.setAlerts(alertAbove, alertBelow)
+                viewModel.setPercentAlerts(alertAbove, alertBelow)
                 setResult(
                     RESULT_OK,
                     Intent().apply {
@@ -102,5 +102,6 @@ class AlertsActivity : BaseActivity() {
         const val TICKER = "TICKER"
         const val ALERT_ABOVE = "ALERT_ABOVE"
         const val ALERT_BELOW = "ALERT_BELOW"
+        private const val MAX_FALL_PERCENT = 100f
     }
 }

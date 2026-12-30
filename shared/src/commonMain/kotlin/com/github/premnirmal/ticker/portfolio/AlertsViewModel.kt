@@ -34,4 +34,26 @@ class AlertsViewModel constructor(
             }
         }
     }
+
+    /**
+     * Sets alerts on the daily change from the previous close. [below] is a positive percentage. Any
+     * absolute price alert is cleared, because a host that edits percentages has no field to remove it.
+     */
+    fun setPercentAlerts(
+        above: Float,
+        below: Float
+    ) {
+        viewModelScope.launch {
+            quote?.let {
+                val properties = it.properties ?: Properties(symbol)
+                it.properties = properties.apply {
+                    alertAbovePercent = above
+                    alertBelowPercent = below
+                    alertAbove = 0f
+                    alertBelow = 0f
+                }
+                stocksStorage.saveQuoteProperties(properties)
+            }
+        }
+    }
 }

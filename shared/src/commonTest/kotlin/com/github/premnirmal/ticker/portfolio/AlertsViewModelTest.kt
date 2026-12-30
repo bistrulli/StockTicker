@@ -1,5 +1,6 @@
 package com.github.premnirmal.ticker.portfolio
 
+import com.github.premnirmal.ticker.network.data.Properties
 import com.github.premnirmal.ticker.network.data.Quote
 import com.github.premnirmal.ticker.test.FakeQuoteStorage
 import com.github.premnirmal.ticker.test.FakeStocksProvider
@@ -35,6 +36,20 @@ class AlertsViewModelTest {
         assertEquals(90f, saved.alertBelow)
         assertEquals(150f, quote.properties?.alertAbove)
         assertEquals(90f, quote.properties?.alertBelow)
+    }
+
+    @Test
+    fun setPercentAlerts_persistsPercentagesAndClearsAbsoluteAlerts() = runTest {
+        val quote = Quote(symbol = "AAPL", properties = Properties("AAPL", notes = "keep", alertAbove = 150f, alertBelow = 90f))
+        val storage = FakeQuoteStorage()
+        val viewModel = AlertsViewModel(FakeStocksProvider(listOf(quote)), storage)
+        viewModel.symbol = "AAPL"
+
+        viewModel.setPercentAlerts(above = 2.5f, below = 3f)
+
+        val expected = Properties("AAPL", notes = "keep", alertAbovePercent = 2.5f, alertBelowPercent = 3f)
+        assertEquals(listOf(expected), storage.savedProperties.toList())
+        assertEquals(expected, quote.properties)
     }
 
     @Test

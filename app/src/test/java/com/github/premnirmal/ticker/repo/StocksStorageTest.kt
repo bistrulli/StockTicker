@@ -138,6 +138,17 @@ class StocksStorageTest : BaseUnitTest() {
         }
     }
 
+    @Test fun testPercentAlertAloneIsPersisted() {
+        runBlocking {
+            storage.saveQuotes(listOf(Quote(symbol = "AAPL"), Quote(symbol = "MSFT")))
+            storage.saveQuoteProperties(Properties("AAPL", alertAbovePercent = 2.5f))
+            storage.saveQuoteProperties(Properties("MSFT", alertBelowPercent = 3f))
+
+            assertEquals(2.5f, storage.readQuote("AAPL")?.properties?.alertAbovePercent)
+            assertEquals(3f, storage.readQuote("MSFT")?.properties?.alertBelowPercent)
+        }
+    }
+
     @Test fun testFetchLogsAreOrderedNewestFirst() {
         runBlocking {
             for (i in 1..3) {

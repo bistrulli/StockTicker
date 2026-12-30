@@ -88,6 +88,33 @@ class QuoteTest {
         assertEquals(listOf("UP", "DOWN"), sorted.map { it.symbol })
     }
 
+    @Test fun percentAlertsFireOnTheDailyChangeInTheirOwnDirection() {
+        fun quote(change: Float) = Quote(symbol = "AAPL", changeInPercent = change).apply {
+            properties = Properties("AAPL", alertAbovePercent = 2f, alertBelowPercent = 3f)
+        }
+        // change to (above fires, below fires)
+        val expected = mapOf(
+            1.99f to (false to false),
+            2f to (true to false),
+            5f to (true to false),
+            0f to (false to false),
+            -2.99f to (false to false),
+            -3f to (false to true),
+            -9f to (false to true),
+        )
+        expected.forEach { (change, fires) ->
+            assertEquals(fires, quote(change).showAlertAbovePercent() to quote(change).showAlertBelowPercent(), "$change%")
+        }
+    }
+
+    @Test fun percentAlertsAreOffByDefault() {
+        listOf(null, Properties("AAPL")).forEach { unset ->
+            val quote = Quote(symbol = "AAPL", changeInPercent = 0f, properties = unset)
+            assertFalse(quote.showAlertAbovePercent())
+            assertFalse(quote.showAlertBelowPercent())
+        }
+    }
+
     @Test fun copyValuesCopiesLiveData() {
         val target = Quote(symbol = "AAPL")
         val source = Quote(symbol = "AAPL", name = "Apple", lastTradePrice = 200f, change = 3f, changeInPercent = 1.5f)

@@ -39,6 +39,14 @@ class QuotesDBTest {
             SQLiteDatabase.OPEN_READWRITE
         ).use { db ->
             db.execSQL("DROP TABLE FetchLogRow")
+            // PropertiesRow as it was before the percent alerts of version 10.
+            db.execSQL("DROP TABLE PropertiesRow")
+            db.execSQL(
+                "CREATE TABLE `PropertiesRow` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                    "`properties_quote_symbol` TEXT NOT NULL, `notes` TEXT NOT NULL, `displayname` TEXT NOT NULL, " +
+                    "`alert_above` REAL NOT NULL, `alert_below` REAL NOT NULL)"
+            )
+            db.execSQL("INSERT INTO PropertiesRow VALUES (1, 'AAPL', 'my note', '', 200.0, 0.0)")
             db.version = 8
         }
 
@@ -49,6 +57,11 @@ class QuotesDBTest {
             assertEquals(150f, restored.lastTradePrice)
             assertEquals(10f, restored.position!!.holdings.single().shares)
             assertTrue(db.quoteDao().getFetchLogs(10).isEmpty())
+            val properties = restored.properties!!
+            assertEquals("my note", properties.notes)
+            assertEquals(200f, properties.alertAbove)
+            assertEquals(0f, properties.alertAbovePercent)
+            assertEquals(0f, properties.alertBelowPercent)
         } finally {
             db.close()
         }

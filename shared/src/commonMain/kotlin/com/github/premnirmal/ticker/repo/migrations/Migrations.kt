@@ -127,6 +127,13 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
     }
 }
 
+val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE `PropertiesRow` ADD COLUMN `alert_above_percent` REAL NOT NULL DEFAULT 0")
+        connection.execSQL("ALTER TABLE `PropertiesRow` ADD COLUMN `alert_below_percent` REAL NOT NULL DEFAULT 0")
+    }
+}
+
 /** The full ordered migration chain, applied by [com.github.premnirmal.ticker.repo.buildQuotesDB]. */
 val allMigrations: Array<Migration> = arrayOf(
     MIGRATION_1_2,
@@ -136,5 +143,6 @@ val allMigrations: Array<Migration> = arrayOf(
     MIGRATION_5_6,
     MIGRATION_6_7,
     MIGRATION_7_8,
-    MIGRATION_8_9
+    MIGRATION_8_9,
+    MIGRATION_9_10
 )

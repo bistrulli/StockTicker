@@ -213,11 +213,16 @@ class StocksStorage(
             this.notes,
             this.displayname,
             this.alertAbove,
-            this.alertBelow
+            this.alertBelow,
+            alertAbovePercent = this.alertAbovePercent,
+            alertBelowPercent = this.alertBelowPercent
         )
     }
 
     private fun Properties.toPropertiesRow(): PropertiesRow {
-        return PropertiesRow(this.id, this.symbol, this.notes, this.displayname, this.alertAbove, this.alertBelow)
+        return PropertiesRow(
+            this.id, this.symbol, this.notes, this.displayname, this.alertAbove, this.alertBelow,
+            this.alertAbovePercent, this.alertBelowPercent
+        )
     }
 }

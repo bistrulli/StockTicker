@@ -70,6 +70,14 @@ data class Quote constructor(
 
     fun getAlertBelow(): Float = this.properties?.alertBelow ?: 0.0f
 
+    fun showAlertAbovePercent(): Boolean = getAlertAbovePercent().let { it > 0.0f && changeInPercent >= it }
+
+    fun showAlertBelowPercent(): Boolean = getAlertBelowPercent().let { it > 0.0f && changeInPercent <= -it }
+
+    fun getAlertAbovePercent(): Float = this.properties?.alertAbovePercent ?: 0.0f
+
+    fun getAlertBelowPercent(): Float = this.properties?.alertBelowPercent ?: 0.0f
+
     fun hasPositions(): Boolean = position?.holdings?.isNotEmpty() ?: false
 
     fun changeString(): String = AppNumberFormat.selected.format(change)

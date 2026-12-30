@@ -169,6 +169,10 @@
   <string name="alerts">Allerta</string>
   <string name="alert_above">Allerta Superiore</string>
   <string name="alert_below">Allerta Inferiore</string>
+  <string name="alert_above_percent" formatted="false">Avvisa se sale del (%)</string>
+  <string name="alert_below_percent" formatted="false">Avvisa se scende del (%)</string>
+  <string name="alert_below_percent_error" formatted="false">Un prezzo non può scendere di oltre il 100%</string>
+  <string name="alert_percent_notification">%1$s: %2$s dalla chiusura precedente (soglia %3$s)</string>
   <string name="alert_above_error">Allerta Inferiore deve essere minore di Allerta Superiore</string>
   <string name="alert_below_error">Allerta Superiore deve essere maggiore di Allerta Inferiore</string>
   <string name="alert_above_notification_title">%1$s &gt; %2$s a %3$s</string>

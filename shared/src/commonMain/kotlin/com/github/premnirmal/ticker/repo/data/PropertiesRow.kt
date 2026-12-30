@@ -11,5 +11,7 @@ data class PropertiesRow(
     @ColumnInfo(name = "notes") val notes: String = "",
     @ColumnInfo(name = "displayname") val displayname: String = "",
     @ColumnInfo(name = "alert_above") val alertAbove: Float = 0.0f,
-    @ColumnInfo(name = "alert_below") val alertBelow: Float = 0.0f
+    @ColumnInfo(name = "alert_below") val alertBelow: Float = 0.0f,
+    @ColumnInfo(name = "alert_above_percent") val alertAbovePercent: Float = 0.0f,
+    @ColumnInfo(name = "alert_below_percent") val alertBelowPercent: Float = 0.0f
 )

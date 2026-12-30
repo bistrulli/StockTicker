@@ -13,7 +13,7 @@ import com.github.premnirmal.ticker.repo.migrations.allMigrations
 
 @Database(
     entities = [QuoteRow::class, HoldingRow::class, PropertiesRow::class, FetchLogRow::class],
-    version = 9,
+    version = 10,
     exportSchema = true
 )
 @ConstructedBy(QuotesDBConstructor::class)

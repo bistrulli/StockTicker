@@ -55,6 +55,8 @@ class NotificationsHandler constructor(
         const val CHANNEL_ID_SUMMARY = "${BuildConfig.APPLICATION_ID}.notifications.SUMMARY"
 
         private const val PREFS_NOTIFICATIONS = "${BuildConfig.APPLICATION_ID}.notifications.PREFS"
+        private const val PERCENT_ABOVE_PREFIX = "percent_above_"
+        private const val PERCENT_BELOW_PREFIX = "percent_below_"
     }
 
     private val notificationFactory: NotificationFactory by lazy {
@@ -163,6 +165,14 @@ class NotificationsHandler constructor(
         val portfolio: List<Quote> = stocksProvider.portfolio.value
         for (quote in portfolio) {
             when {
+                quote.showAlertAbovePercent() &&
+                    claimPercentAlert(PERCENT_ABOVE_PREFIX, quote, quote.getAlertAbovePercent()) -> {
+                    notificationFactory.sendPercentAlert(quote, "+", quote.getAlertAbovePercent())
+                }
+                quote.showAlertBelowPercent() &&
+                    claimPercentAlert(PERCENT_BELOW_PREFIX, quote, quote.getAlertBelowPercent()) -> {
+                    notificationFactory.sendPercentAlert(quote, "-", quote.getAlertBelowPercent())
+                }
                 quote.showAlertAbove() -> {
                     notificationFactory.sendNotificationForRise(quote)
                     // Remove alert.
@@ -202,6 +212,23 @@ class NotificationsHandler constructor(
                 }
             }
         }
+    }
+
+    /**
+     * Percent alerts stay set after firing, so each one may notify only once per trading session. The
+     * previous close identifies the session: after the market shuts, and over weekends, quotes keep
+     * reporting the last session's change, which a calendar day would mistake for a new move.
+     *
+     * @return true if this alert has not notified yet, in which case it is now recorded as notified.
+     */
+    private fun claimPercentAlert(prefix: String, quote: Quote, threshold: Float): Boolean {
+        val session = if (quote.previousClose > 0f) quote.previousClose else clock.todayLocal().toLocalDate()
+        val key = prefix + quote.symbol
+        // Includes the threshold so that an edited alert can notify again in the same session.
+        val firing = "$threshold@$session"
+        if (notificationPrefs.getString(key, null) == firing) return false
+        notificationPrefs.edit { putString(key, firing) }
+        return true
     }
 
     private fun hasRecentlyNotifiedGenericAlert(quote: Quote): Boolean {
@@ -305,6 +332,21 @@ private class NotificationFactory(
             quote.displayName,
             appPreferences.selectedDecimalFormat.format(quote.properties!!.alertBelow),
             appPreferences.selectedDecimalFormat.format(quote.lastTradePrice)
+        )
+        sendNotification(quote, title, text)
+    }
+
+    fun sendPercentAlert(
+        quote: Quote,
+        thresholdSign: String,
+        threshold: Float
+    ) {
+        val title = "${quote.symbol} ${quote.changePercentStringWithSign()}"
+        val text = context.getString(
+            R.string.alert_percent_notification,
+            quote.displayName,
+            quote.changePercentStringWithSign(),
+            "$thresholdSign${appPreferences.selectedDecimalFormat.format(threshold)}%"
         )
         sendNotification(quote, title, text)
     }
