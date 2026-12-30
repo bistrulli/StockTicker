@@ -24,6 +24,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import java.net.UnknownHostException
 import java.time.ZonedDateTime
 
 /**
@@ -257,6 +258,31 @@ class StocksProviderTest : BaseUnitTest() {
         val delay = argumentCaptor<Long>()
         verify(alarmScheduler, times(3)).scheduleUpdate(delay.capture(), any())
         assertEquals(listOf(MINUTE_MS, 2 * MINUTE_MS, 4 * MINUTE_MS), delay.allValues)
+    }
+
+    private fun delaysAfterLosingTheConnection(chartWidget: Boolean): List<Long> {
+        givenSchedule(withinUpdateTime = true, chartWidget = chartWidget, msToNextAlarm = 15 * MINUTE_MS)
+        runBlocking {
+            val error = FetchException("Failed to fetch", UnknownHostException("query1.finance.yahoo.com"))
+            whenever(api.getStocks(any())).thenReturn(FetchResult.failure(error))
+            val provider = createProvider()
+
+            repeat(3) { provider.fetch() }
+        }
+        val delay = argumentCaptor<Long>()
+        verify(alarmScheduler, times(3)).scheduleUpdate(delay.capture(), any())
+        return delay.allValues
+    }
+
+    @Test fun testChartWidgetKeepsTryingEveryMinuteWhenTheConnectionIsLost() {
+        assertEquals(List(3) { MINUTE_MS }, delaysAfterLosingTheConnection(chartWidget = true))
+    }
+
+    @Test fun testOtherWidgetsBackOffWhenTheConnectionIsLost() {
+        assertEquals(
+            listOf(MINUTE_MS, 2 * MINUTE_MS, 4 * MINUTE_MS),
+            delaysAfterLosingTheConnection(chartWidget = false)
+        )
     }
 
     @Test fun testFetchReturnsFailureWhenApiErrors() {

@@ -3,7 +3,7 @@ package com.github.premnirmal.ticker.model
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import com.github.premnirmal.ticker.isNetworkOnline
+import com.github.premnirmal.ticker.awaitNetworkOnline
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import timber.log.Timber
@@ -22,7 +22,7 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
     private val fetchEventLogger: FetchEventLogger by inject()
 
     override suspend fun doWork(): Result {
-        return if (applicationContext.isNetworkOnline()) {
+        return if (applicationContext.awaitNetworkOnline()) {
             if (!alarmScheduler.isCurrentTimeWithinScheduledUpdateTime()) {
                 Timber.d("RefreshWorker skipped: outside configured update window")
                 return Result.success()

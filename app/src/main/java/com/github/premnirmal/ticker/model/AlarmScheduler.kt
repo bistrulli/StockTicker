@@ -182,25 +182,36 @@ class AlarmScheduler constructor(
         return scheduleUpdateInternal(msToNextAlarm, context)
     }
 
+    /**
+     * Tries again after a refresh that found no network, waiting longer each time, up to [maxDelayMs].
+     * With [refreshWhenOnline] the worker is not delayed, so that it runs as soon as there is a network.
+     */
     fun scheduleNoNetworkRetry(
         context: Context,
-        reason: String = "no_network"
+        reason: String = "no_network",
+        maxDelayMs: Long = MAX_NO_NETWORK_RETRY_MS,
+        refreshWhenOnline: Boolean = false
     ): ZonedDateTime {
         val retryCount = incrementConsecutiveNoNetworkRetries()
         val exponent = (retryCount - 1).coerceAtMost(10)
-        val retryDelayMs = (NO_NETWORK_RETRY_BASE_MS * (1L shl exponent)).coerceAtMost(MAX_NO_NETWORK_RETRY_MS)
+        val retryDelayMs = (NO_NETWORK_RETRY_BASE_MS * (1L shl exponent)).coerceAtMost(maxDelayMs)
         Timber.w(
             "No network retry reason=%s retries=%d delayMs=%d",
             reason,
             retryCount,
             retryDelayMs
         )
-        return scheduleUpdateInternal(retryDelayMs, context)
+        return scheduleUpdateInternal(
+            msToNextAlarm = retryDelayMs,
+            context = context,
+            workerDelayMs = if (refreshWhenOnline) 0L else retryDelayMs
+        )
     }
 
     private fun scheduleUpdateInternal(
         msToNextAlarm: Long,
-        context: Context
+        context: Context,
+        workerDelayMs: Long = msToNextAlarm
     ): ZonedDateTime {
         Timber.d("Scheduled for ${msToNextAlarm / (1000 * 60)} minutes")
         val instant = Instant.ofEpochMilli(clock.currentTimeMillis() + msToNextAlarm)
@@ -231,7 +242,7 @@ class AlarmScheduler constructor(
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
         val request = OneTimeWorkRequestBuilder<RefreshWorker>()
-            .setInitialDelay(msToNextAlarm, MILLISECONDS)
+            .setInitialDelay(workerDelayMs, MILLISECONDS)
             .addTag(RefreshWorker.TAG)
             .setBackoffCriteria(LINEAR, 1L, MINUTES)
             .setConstraints(constraints)

@@ -15,6 +15,8 @@ import androidx.appcompat.app.AppCompatDelegate
 import com.github.premnirmal.ticker.components.AppClock.AppClockImpl
 import com.github.premnirmal.ticker.components.todayZoned
 import com.github.premnirmal.tickerwidget.R
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.time.DayOfWeek
@@ -80,6 +82,21 @@ fun Context.isNetworkOnline(): Boolean {
     val capabilities = connectivityManager.getNetworkCapabilities(network) ?: return false
     return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
         capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+}
+
+/** Long enough for Android to give the network back, and short enough for a broadcast receiver to fetch after it. */
+const val NETWORK_WAIT_MS = 10_000L
+private const val NETWORK_POLL_MS = 250L
+
+/**
+ * Waits for [isNetworkOnline], returning whether there is a network. Android takes the network away from
+ * apps in the background and gives it back a moment after it wakes them, so checking only once is too early.
+ */
+suspend fun Context.awaitNetworkOnline(timeoutMs: Long = NETWORK_WAIT_MS): Boolean {
+    withTimeoutOrNull(timeoutMs) {
+        while (!isNetworkOnline()) delay(NETWORK_POLL_MS)
+    }
+    return isNetworkOnline()
 }
 
 fun ZonedDateTime.createTimeString(): String {

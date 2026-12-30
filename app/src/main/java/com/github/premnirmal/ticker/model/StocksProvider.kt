@@ -20,6 +20,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.io.IOException
+import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit.MINUTES
 
 /**
@@ -117,9 +119,25 @@ class StocksProvider constructor(
     override fun scheduleUpdate(reason: String) {
         val msToNextAlarm = alarmScheduler.msToNextAlarm(lastFetched)
         // Failed fetches do not pass through here, so they still back off instead of retrying every minute.
-        val chartVisible = alarmScheduler.isCurrentTimeWithinScheduledUpdateTime() && widgetDataProvider.hasChartWidget()
-        scheduleUpdateWithMs(if (chartVisible) minOf(msToNextAlarm, CHART_INTERVAL_MS) else msToNextAlarm, reason)
+        scheduleUpdateWithMs(if (hasLiveChart()) minOf(msToNextAlarm, CHART_INTERVAL_MS) else msToNextAlarm, reason)
     }
+
+    /** Whether there is a chart widget and it is the time of day to keep it up to date. */
+    private fun hasLiveChart(): Boolean =
+        alarmScheduler.isCurrentTimeWithinScheduledUpdateTime() && widgetDataProvider.hasChartWidget()
+
+    /** Tries again after a refresh that found no network. A live chart catches up as soon as there is one. */
+    fun scheduleNoNetworkRetry(reason: String): ZonedDateTime =
+        if (hasLiveChart()) {
+            alarmScheduler.scheduleNoNetworkRetry(
+                context,
+                reason,
+                maxDelayMs = CHART_INTERVAL_MS,
+                refreshWhenOnline = true
+            )
+        } else {
+            alarmScheduler.scheduleNoNetworkRetry(context, reason)
+        }
 
     private fun scheduleUpdateWithMs(
         msToNextAlarm: Long,
@@ -160,7 +178,9 @@ class StocksProvider constructor(
     private fun scheduleFailureBackoff(reason: String, error: Throwable?) {
         val failureCount = incrementConsecutiveFailures()
         val exponent = (failureCount - 1).coerceAtMost(10)
-        val backoffMs = (MINUTES.toMillis(1) * (1L shl exponent)).coerceAtMost(MAX_FAILURE_BACKOFF_MS)
+        // Backing off spares the server, which a lost connection never reached: a live chart keeps trying.
+        val maxBackoffMs = if (isConnectionLost(error) && hasLiveChart()) CHART_INTERVAL_MS else MAX_FAILURE_BACKOFF_MS
+        val backoffMs = (MINUTES.toMillis(1) * (1L shl exponent)).coerceAtMost(maxBackoffMs)
         val regularScheduleMs = alarmScheduler.msToNextAlarm(lastFetched)
         val retryDelayMs = minOf(regularScheduleMs, backoffMs)
         val scheduleReason = "failure_backoff($failureCount):$reason"
@@ -190,6 +210,10 @@ class StocksProvider constructor(
         )
         scheduleUpdateWithMs(retryDelayMs, scheduleReason)
     }
+
+    /** [FetchException] is itself an [IOException], whatever went wrong, so only its causes tell. */
+    private fun isConnectionLost(error: Throwable?): Boolean =
+        generateSequence(error) { it.cause }.any { it is IOException && it !is FetchException }
 
     private suspend fun fetchStockInternal(ticker: String, allowCache: Boolean): FetchResult<Quote> = withContext(
         Dispatchers.IO
